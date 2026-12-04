@@ -1,0 +1,21 @@
+name: Sync dev41 Oficial
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Puxar dev41 do nightscout/AndroidAPS
+        run: |
+          git remote add oficial https://github.com
+          git fetch oficial dev41
+          git push origin oficial/dev41:refs/heads/dev41 --force
