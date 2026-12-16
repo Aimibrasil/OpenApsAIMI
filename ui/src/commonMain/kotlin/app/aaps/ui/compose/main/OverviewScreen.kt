@@ -1,5 +1,6 @@
 package app.aaps.ui.compose.main
 
+import app.aaps.ui.compose.dashboard.aimibrasil.AimiBrasilDashboardHome
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingFlat
 import androidx.compose.material.icons.filled.Warning
@@ -182,7 +183,6 @@ fun OverviewScreen(
             uiInteraction.runAlarm(comment, title, AlarmSound.BOLUS_ERROR)
         },
     )
-
     MainScreen(
         mainViewModel = mainViewModel,
         uiState = state,
@@ -194,7 +194,7 @@ fun OverviewScreen(
         treatmentViewModel = treatmentViewModel,
         scenesViewModel = scenesViewModel,
         loopActionViewModel = loopActionViewModel,
-        // Search
+// Search
         searchUiState = searchState,
         onSearchQueryChange = { searchViewModel.onQueryChanged(it) },
         onSearchClear = { searchViewModel.clearQuery() },
@@ -203,7 +203,7 @@ fun OverviewScreen(
             else searchViewModel.onSearchModeDeactivated()
         },
         onSearchResultClick = { entry ->
-            // A search that led to a result is worth remembering; opening the result stays with the activity.
+// A search that led to a result is worth remembering; opening the result stays with the activity.
             searchViewModel.recordCurrentQuery()
             onSearchResultClick(entry)
         },
@@ -225,10 +225,10 @@ fun OverviewScreen(
         onBringToForeground = onBringToForeground,
         onImportSettingsNavigate = onImportSettingsNavigate,
         onRecreateActivity = onRecreateActivity,
-        // Notifications
+// Notifications
         notifications = notifications,
-        // By handle, not by id: dismiss(id) removes EVERY card carrying that id, so on an allowMultiple
-        // notification - patch alerts, automation messages, a failed plugin - dismissing one wiped them all.
+// By handle, not by id: dismiss(id) removes EVERY card carrying that id, so on an allowMultiple
+// notification - patch alerts, automation messages, a failed plugin - dismissing one wiped them all.
         onDismissNotification = { notification -> notificationManager.dismiss(NotificationHandle(notification.instanceKey)) },
         onNotificationActionClick = onNotificationActionClick,
         autoShowNotificationSheet = autoShowNotificationSheet,
@@ -243,7 +243,7 @@ fun OverviewScreen(
         objectivesProgressDescription = objectivesProgressDescription,
         permissionsMissing = permState.hasAnyMissing,
         onPermissionsClick = { permissionsViewModel.showSheet() },
-        // Toolbar
+// Toolbar
         quickLaunchItems = quickLaunchItems,
         onQuickLaunchActionClick = onQuickLaunchActionClick,
         calcProgress = calcProgress,
@@ -251,7 +251,7 @@ fun OverviewScreen(
         chipsViewModel = chipsViewModel,
         statusLightsDef = builtInSearchables.statusLights,
         treatmentButtonsDef = builtInSearchables.treatmentButtons,
-        // Pump activity
+// Pump activity
         bolusState = bolusState,
         pumpStatusText = pumpStatusBanner?.text ?: "",
         queueStatusText = pumpQueueStatus,
@@ -326,8 +326,25 @@ fun OverviewScreen(
                     cgmWarmupStatus = (activePlugin.activeBgSource as? CgmWarmupProvider)?.warmupStatus,
                 )
             }
+            DashboardHomeSelection.AIMI_BRASIL -> { commandsAllowed ->
+                AimiBrasilDashboardHome(
+                    graphViewModel = graphViewModel,
+                    chipsViewModel = chipsViewModel,
+                    statusViewModel = statusViewModel,
+                    notifications = notifications,
+                    onDismissNotification = { notification -> notificationManager.dismiss(NotificationHandle(notification.instanceKey)) },
+                    onNotificationActionClick = onNotificationActionClick,
+                    availablePluginClassNames = activePlugin.getPluginsList().mapNotNull { it::class.simpleName }.toSet(),
+                    bgSourcePluginClassName = bgSourcePlugin?.let { it::class.simpleName },
+                    commandsAllowed = commandsAllowed,
+                    onNavigate = onNavigate,
+                    onOpenActions = { manageSheetState.show() },
+                    cgmWarmupStatus = (activePlugin.activeBgSource as? CgmWarmupProvider)?.warmupStatus,
+                )
+            }
             DashboardHomeSelection.OVERVIEW -> null
         },
         useGlassChrome = homeSelection.usesGlassChrome,
+        isAimiBrasil = homeSelection == DashboardHomeSelection.AIMI_BRASIL,
     )
 }

@@ -524,11 +524,12 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
         localAlertUtils.preSnoozeAlarms()
 
         //  schedule widget update
+        // schedule widget update
         refreshWidget = Runnable {
-            handler.postDelayed(refreshWidget, 60000)
-            widgetUpdater.update("ScheduleEveryMin")
+            handler.postDelayed(refreshWidget, 10000)
+            widgetUpdater.update("ScheduleEvery10s")
         }
-        handler.postDelayed(refreshWidget, 5000)
+        handler.postDelayed(refreshWidget, 1000)
         setUserStats()
         passwordResetCheck()
         exportPasswordResetCheck()
@@ -555,7 +556,6 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
             setCustomKey("Committed", config.COMMITTED)
         }
     }
-
     private suspend fun setUserStats() {
         if (!fabricPrivacy.fabricEnabled()) return
         val closedLoopEnabled = if (constraintChecker.isClosedLoopAllowed().value()) "CLOSED_LOOP_ENABLED" else "CLOSED_LOOP_DISABLED"

@@ -6,20 +6,28 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
@@ -73,6 +81,10 @@ import app.aaps.core.ui.compose.stringResource
 import app.aaps.ui.UiStrings
 import app.aaps.ui.compose.aboutDialog.AboutAlertDialog
 import app.aaps.ui.compose.aboutDialog.AboutDialogData
+import app.aaps.ui.compose.dashboard.aimibrasil.AimiBrActiveStyleNameState
+import app.aaps.ui.compose.dashboard.aimibrasil.AimiBrActiveZoneGlowState
+import app.aaps.ui.compose.dashboard.aimibrasil.AimiBrImmersiveState
+import app.aaps.ui.compose.dashboard.aimibrasil.AimiBrTopBarShownState
 import app.aaps.ui.compose.maintenance.ImportSource
 import app.aaps.ui.compose.maintenance.MaintenanceDialogs
 import app.aaps.ui.compose.maintenance.MaintenanceViewModel
@@ -171,10 +183,11 @@ fun MainScreen(
     onStopBolus: () -> Unit = {},
     /** Replaces only the home content; drawer, toolbar, notifications and shell chrome remain. */
     dashboardV2Content: (@Composable (commandsAllowed: Boolean) -> Unit)? = null,
+    modifier: Modifier = Modifier,
     /** True for the GLASS and ESSENTIAL skins: shows [GlassNavigationBar] (with the profile) instead of
      *  [MainNavigationBar] and hides the Quick Launch toolbar. The other skins keep [MainNavigationBar]. */
     useGlassChrome: Boolean = false,
-    modifier: Modifier = Modifier
+    isAimiBrasil: Boolean = false,
 ) {
     LocalDateUtil.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -185,7 +198,6 @@ fun MainScreen(
     val automationState by scenesViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = LocalSnackbarHostState.current
 
-    // Sync drawer state with ui state
     LaunchedEffect(uiState.isDrawerOpen) {
         if (uiState.isDrawerOpen) {
             drawerState.open()
@@ -207,9 +219,6 @@ fun MainScreen(
                 drawerState = drawerState,
                 versionName = mainViewModel.versionName,
                 onNavigate = { request ->
-                    // Close the drawer first, then open the screen. Opened while the drawer was still
-                    // sliding in (a fast tap, as the e2e test makes), one Back from that screen left
-                    // the app instead of coming back to the overview.
                     scope.launch {
                         drawerState.close()
                         onDrawerClosed()
@@ -220,8 +229,6 @@ fun MainScreen(
                 showExit = mainViewModel.showExit
             )
         },
-        // Opened only from the menu button. A swipe from the left edge opened it while the user was
-        // dragging a graph to scroll it back in time. A swipe still closes it once it is open.
         gesturesEnabled = drawerState.isOpen,
         modifier = modifier
     ) {
@@ -231,23 +238,11 @@ fun MainScreen(
             var chromeVisible by remember { mutableStateOf(false) }
             val showChrome = !previewMode || chromeVisible
             val accessibilityManager = LocalAccessibilityManager.current
-
-            // Measure actual bar heights for content padding in non-preview mode
             var topBarHeightPx by remember { mutableIntStateOf(0) }
             var bottomBarHeightPx by remember { mutableIntStateOf(0) }
-
-            // Over the overview, in every layout, the top bar (menu, search, settings) is a switch with two
-            // states, shown or hidden, never half. A push up in the scrolling part hides it; a pull down
-            // when that part is already at its top shows it again. The content moves down and up by its
-            // height, nothing is drawn over anything. At the start of the app it shows, then hides (a
-            // peek), so everyone sees where it is. It stays while a search is open. While it is hidden the
-            // menu button is left of the profile pill; a tap on it shows the bar again too, behind the
-            // opening menu.
-            //
-            // In preview mode (a short window, a phone in landscape) the same gestures show and hide all
-            // the bars, which then lie over the content.
-            // The content takes every touch: a layer over it that only woke the bars ate the first touch,
-            // so a swipe on the graphs did not scroll them.
+            val aimiBrImmersive by AimiBrImmersiveState
+            val aimiBrZoneGlow by AimiBrActiveZoneGlowState
+            val aimiBrStyleName by AimiBrActiveStyleNameState
             var overviewStacked by remember { mutableStateOf(false) }
             var topBarHidden by remember { mutableStateOf(false) }
             var topBarPeekDone by rememberSaveable { mutableStateOf(false) }
@@ -264,10 +259,7 @@ fun MainScreen(
                     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                         if (searchActive) return Offset.Zero
                         val userInput = source == NestedScrollSource.UserInput
-                        // A push up that the content took, or one it could not take: only the graphs scroll,
-                        // and a short set of graphs fits without scrolling. The bar must hide then too
                         val pushUp = consumed.y < -TOP_BAR_SCROLL_THRESHOLD_PX || (userInput && available.y < -TOP_BAR_SCROLL_THRESHOLD_PX)
-                        // A drag down that the content could not take: it is at its top already
                         val pullDown = userInput && available.y > TOP_BAR_SCROLL_THRESHOLD_PX
                         if (inPreviewMode) {
                             if (pushUp) chromeVisible = false else if (pullDown) chromeVisible = true
@@ -278,12 +270,11 @@ fun MainScreen(
                     }
                 }
             }
-            // In preview mode the top bar comes and goes with the other bars
-            val topBarShown = if (previewMode) showChrome
+            val externalTopBarShown by AimiBrTopBarShownState
+            val topBarShown = if (aimiBrImmersive && !searchUiState.isSearchActive) false
+            else if (isAimiBrasil && !searchUiState.isSearchActive) externalTopBarShown
+            else if (previewMode) showChrome
             else showChrome && !(topBarHidden && !searchUiState.isSearchActive)
-
-            // Auto-hide chrome after timeout, reset when leaving preview mode. Not while the menu or a search
-            // is open: the bars shown behind the menu are there when it closes, and the timeout starts then
             val drawerOpen = drawerState.isOpen
             LaunchedEffect(chromeVisible, previewMode, drawerOpen, searchUiState.isSearchActive) {
                 if (!previewMode) {
@@ -291,57 +282,35 @@ fun MainScreen(
                     return@LaunchedEffect
                 }
                 if (chromeVisible && !drawerOpen && !searchUiState.isSearchActive) {
-                    // Honours the system "Time to take action" setting: a screen reader user moving
-                    // through the bars needs longer than 3 s before they hide again.
                     delay(accessibilityManager?.calculateRecommendedTimeoutMillis(AUTO_HIDE_DELAY_MS, containsIcons = true, containsControls = true) ?: AUTO_HIDE_DELAY_MS)
                     chromeVisible = false
                 }
             }
-
-            // topBar/bottomBar are intentionally absent — chrome is rendered as
-            // overlays inside the content (see AnimatedVisibility blocks below) so
-            // it can hide in preview mode without reflowing layout. The status-bar
-            // and navigation-bar protection scrims rely on this: they read raw
-            // WindowInsets.statusBars / navigationBars, which would be consumed
-            // (returning zero height) if those Scaffold slots were populated.
             Scaffold { scaffoldPadding ->
-                // Glass and Essential have their own bottom bar, so the Quick Launch toolbar
-                // would only float on top of them.
-                val hasToolbar = quickLaunchItems.isNotEmpty() && !useGlassChrome
-
-                // Content padding: in preview mode use only system bars;
-                // in normal mode add measured bar heights
-                // The top bar's height moves with it when it is switched off over the overview
+                val hasToolbar = quickLaunchItems.isNotEmpty() && (!useGlassChrome || isAimiBrasil)
                 val topBarSpace by animateDpAsState(
                     targetValue = if (topBarShown) with(density) { topBarHeightPx.toDp() } else 0.dp,
                     label = "topBarSpace"
                 )
-                val contentPadding = if (previewMode) scaffoldPadding
-                else {
+                val contentPadding = if (previewMode || aimiBrImmersive) PaddingValues(0.dp)
+                else if (isAimiBrasil) {
+                    PaddingValues(
+                        top = if (topBarShown) scaffoldPadding.calculateTopPadding() + topBarSpace else 0.dp,
+                        bottom = scaffoldPadding.calculateBottomPadding()
+                    )
+                } else {
                     val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
                     PaddingValues(
                         top = scaffoldPadding.calculateTopPadding() + topBarSpace,
                         bottom = scaffoldPadding.calculateBottomPadding() + bottomBarHeight
                     )
                 }
-
                 val activeSceneState by mainViewModel.activeSceneState.collectAsStateWithLifecycle()
                 val sceneExpired by mainViewModel.sceneExpired.collectAsStateWithLifecycle()
                 val activeSceneChainTargetName by mainViewModel.activeSceneChainTargetName.collectAsStateWithLifecycle()
                 val eatReminderState by mainViewModel.eatReminderState.collectAsStateWithLifecycle()
                 val masterReachable by mainViewModel.masterReachable.collectAsStateWithLifecycle()
-                // Stable pairing signal — hides the mutating nav buttons on an unpaired client.
                 val masterOrPairedClient by mainViewModel.masterOrPairedClient.collectAsStateWithLifecycle()
-                // (Probe-while-offline is now global — see ComposeMainActivity. This screen still reads
-                // masterReachable for its own gating.)
-                // In preview mode with the bars hidden they come back by the same gestures as in portrait
-                // (see topBarScrollConnection), and a screen reader user gets them back with an action of the
-                // overview: a scroll gesture is hard to make with one, and the action keeps its name.
-                // A plain tap on the screen also brings them back. It is read on the parent and not on a full
-                // screen box above the content: such a box took every gesture, so the content could not be
-                // scrolled or touched until a first tap. A child that uses the tap itself (a button, a scroll)
-                // still gets it first. The dashboard homes (Glass, Essential, AIMI) have no menu button in the
-                // corner, so this tap is their simple way back to the bars.
                 val showControls = stringResource(UiStrings.a11y_show_controls)
                 val restoreChromeOnTap = if (previewMode && !chromeVisible) {
                     Modifier.pointerInput(previewMode, chromeVisible) {
@@ -359,16 +328,9 @@ fun MainScreen(
                             }
                         }
                 ) {
-                    // Main content
                     if (dashboardV2Content != null) {
                         DashboardHomeContent(contentPadding = contentPadding) {
-                            // The "time to eat" bar is shown on every home, not only on the Overview: on an
-                            // iPhone the in-app bar is the only place with Stop and +5 min.
                             Column(modifier = Modifier.fillMaxSize()) {
-                                // A scene that ran out stays in the EXPIRED state until it is closed, so its
-                                // banner offers Close. The dashboard homes had no banner, so an ended scene could
-                                // never be closed there and the scene list kept showing it as running. Only the
-                                // ended scene is shown here: the homes show a running scene in their own way.
                                 if (sceneExpired) {
                                     ActiveSceneBanner(
                                         activeState = activeSceneState,
@@ -384,7 +346,6 @@ fun MainScreen(
                                     state = eatReminderState,
                                     onStop = mainViewModel::stopEatReminder,
                                     onExtend = mainViewModel::extendEatReminder,
-                                    // Like End scene: a client's buttons ask the master, which needs the connection.
                                     controlsEnabled = masterReachable
                                 )
                                 Box(modifier = Modifier.weight(1f)) {
@@ -393,86 +354,75 @@ fun MainScreen(
                             }
                         }
                     } else {
-                    OverviewScreen(
-                        profileName = uiState.profileName,
-                        profilePsId = uiState.profilePsId,
-                        isProfileModified = uiState.isProfileModified,
-                        profileProgress = uiState.profileProgress,
-                        tempTargetText = uiState.tempTargetText,
-                        tempTargetState = uiState.tempTargetState,
-                        tempTargetProgress = uiState.tempTargetProgress,
-                        tempTargetReason = uiState.tempTargetReason,
-                        tempTargetRecordId = uiState.tempTargetRecordId,
-                        runningMode = uiState.runningMode,
-                        runningModeText = uiState.runningModeText,
-                        runningModeRemaining = uiState.runningModeRemaining,
-                        runningModeRecordId = uiState.runningModeRecordId,
-                        tbrState = uiState.tbrState,
-                        tbrText = uiState.tbrText,
-                        tbrProgress = uiState.tbrProgress,
-                        smbState = uiState.smbState,
-                        isSimpleMode = uiState.isSimpleMode,
-                        calcProgress = calcProgress,
-                        graphViewModel = graphViewModel,
-                        chipsViewModel = chipsViewModel,
-                        manageViewModel = manageViewModel,
-                        statusViewModel = statusViewModel,
-                        statusLightsDef = statusLightsDef,
-                        onNavigate = onNavigate,
-                        onTbrChipClick = mainViewModel::showTbrInfo,
-                        onIobChipClick = chipsViewModel::showIobInfo,
-                        notifications = notifications,
-                        onDismissNotification = onDismissNotification,
-                        onNotificationActionClick = onNotificationActionClick,
-                        autoShowNotificationSheet = autoShowNotificationSheet,
-                        onAutoShowConsumed = onAutoShowConsumed,
-                        activeSceneState = activeSceneState,
-                        sceneExpired = sceneExpired,
-                        activeSceneChainTargetName = activeSceneChainTargetName,
-                        onEndScene = { mainViewModel.requestSceneDeactivation() },
-                        onDismissScene = { mainViewModel.dismissExpiredScene() },
-                        endSceneEnabled = masterReachable,
-                        commandsAllowed = masterOrPairedClient,
-                        formatDuration = mainViewModel::formatDuration,
-                        eatReminderBanner = {
-                            EatReminderBanner(
-                                state = eatReminderState,
-                                onStop = mainViewModel::stopEatReminder,
-                                onExtend = mainViewModel::extendEatReminder,
-                                // Like End scene: a client's buttons ask the master, which needs the connection.
-                                controlsEnabled = masterReachable
-                            )
-                        },
-                        paddingValues = contentPadding,
-                        fabBottomOffset = if (hasToolbar && showChrome) 56.dp else 0.dp,
-                        // In preview mode the bottom bar lies over the content instead of above it, so the end of each
-                        // column needs its height too. The height is kept once measured, so the columns do not move each
-                        // time the bars show and hide.
-                        overlaidBarsHeight = if (previewMode) with(density) { bottomBarHeightPx.toDp() } else 0.dp,
-                        bolusState = bolusState,
-                        pumpStatusText = pumpStatusText,
-                        queueStatusText = queueStatusText,
-                        isPumpCommunicating = isPumpCommunicating,
-                        onStopBolus = onStopBolus,
-                        onStackedLayout = { overviewStacked = it },
-                        // While the full bar is hidden the menu button stays, left of the profile pill.
-                        // A tap opens the menu and shows the bar again behind it (in preview mode all the bars):
-                        // when the menu closes, search and settings are there, which reminds where they live.
-                        // The menu still takes one tap. The bar comes after the menu is open: shown at the tap,
-                        // it stopped the menu opening.
-                        onCompactMenuClick = if (!topBarShown) {
-                            {
-                                scope.launch {
-                                    drawerState.open()
-                                    if (inPreviewMode) chromeVisible = true else topBarHidden = false
-                                    onMenuClick()
+                        OverviewScreen(
+                            profileName = uiState.profileName,
+                            profilePsId = uiState.profilePsId,
+                            isProfileModified = uiState.isProfileModified,
+                            profileProgress = uiState.profileProgress,
+                            tempTargetText = uiState.tempTargetText,
+                            tempTargetState = uiState.tempTargetState,
+                            tempTargetProgress = uiState.tempTargetProgress,
+                            tempTargetReason = uiState.tempTargetReason,
+                            tempTargetRecordId = uiState.tempTargetRecordId,
+                            runningMode = uiState.runningMode,
+                            runningModeText = uiState.runningModeText,
+                            runningModeRemaining = uiState.runningModeRemaining,
+                            runningModeRecordId = uiState.runningModeRecordId,
+                            tbrState = uiState.tbrState,
+                            tbrText = uiState.tbrText,
+                            tbrProgress = uiState.tbrProgress,
+                            smbState = uiState.smbState,
+                            isSimpleMode = uiState.isSimpleMode,
+                            calcProgress = calcProgress,
+                            graphViewModel = graphViewModel,
+                            chipsViewModel = chipsViewModel,
+                            manageViewModel = manageViewModel,
+                            statusViewModel = statusViewModel,
+                            statusLightsDef = statusLightsDef,
+                            onNavigate = onNavigate,
+                            onTbrChipClick = mainViewModel::showTbrInfo,
+                            onIobChipClick = chipsViewModel::showIobInfo,
+                            notifications = notifications,
+                            onDismissNotification = onDismissNotification,
+                            onNotificationActionClick = onNotificationActionClick,
+                            autoShowNotificationSheet = autoShowNotificationSheet,
+                            onAutoShowConsumed = onAutoShowConsumed,
+                            activeSceneState = activeSceneState,
+                            sceneExpired = sceneExpired,
+                            activeSceneChainTargetName = activeSceneChainTargetName,
+                            onEndScene = { mainViewModel.requestSceneDeactivation() },
+                            onDismissScene = { mainViewModel.dismissExpiredScene() },
+                            endSceneEnabled = masterReachable,
+                            commandsAllowed = masterOrPairedClient,
+                            formatDuration = mainViewModel::formatDuration,
+                            eatReminderBanner = {
+                                EatReminderBanner(
+                                    state = eatReminderState,
+                                    onStop = mainViewModel::stopEatReminder,
+                                    onExtend = mainViewModel::extendEatReminder,
+                                    controlsEnabled = masterReachable
+                                )
+                            },
+                            paddingValues = contentPadding,
+                            fabBottomOffset = if (hasToolbar && showChrome) 56.dp else 0.dp,
+                            overlaidBarsHeight = if (previewMode) with(density) { bottomBarHeightPx.toDp() } else 0.dp,
+                            bolusState = bolusState,
+                            pumpStatusText = pumpStatusText,
+                            queueStatusText = queueStatusText,
+                            isPumpCommunicating = isPumpCommunicating,
+                            onStopBolus = onStopBolus,
+                            onStackedLayout = { overviewStacked = it },
+                            onCompactMenuClick = if (!topBarShown) {
+                                {
+                                    scope.launch {
+                                        drawerState.open()
+                                        if (inPreviewMode) chromeVisible = true else topBarHidden = false
+                                        onMenuClick()
+                                    }
                                 }
-                            }
-                        } else null
-                    )
+                            } else null
+                        )
                     }
-
-                    // Search results overlay
                     if (searchUiState.isSearchActive) {
                         SearchResults(
                             results = searchUiState.results,
@@ -492,8 +442,6 @@ fun MainScreen(
                                 .padding(contentPadding)
                         )
                     }
-
-                    // Plugin enable/disable confirmations raised from search results (same dialogs as Config Builder)
                     searchUiState.pluginSwitchConfirmation?.let { confirmation ->
                         OkCancelDialog(
                             title = stringResource(CoreUiStrings.configbuilder_switch_confirmation_title),
@@ -514,13 +462,7 @@ fun MainScreen(
                             onDismiss = onDismissSearchHardwarePump
                         )
                     }
-
-                    // Version overlay. Fixed to the screen, not to the scrolling content. With the top
-                    // bar shown (not hidden over the overview) it is lifted into the bar's empty band under the search bar, so it sits
-                    // above the profile chip instead of level with the chip's text. In preview mode the
-                    // content starts right under the status bar, so there it stays at the content's edge.
-                    // The one-column overview shows the version in its own strip, see OverviewScreenStacked
-                    if (!overviewStacked) {
+                    if (!overviewStacked && !aimiBrImmersive && !isAimiBrasil) {
                         VersionOverlay(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
@@ -528,12 +470,9 @@ fun MainScreen(
                                 .offset(y = if (topBarShown) -VERSION_LABEL_LIFT else 0.dp)
                         )
                     }
-
-                    // Status bar protection scrim — keeps system icons legible
-                    // against the floating search bar / graph content. In the Glass style the band shows
-                    // the colored background itself, so it is not a solid strip across the lights.
                     val glass = AapsTheme.glass
-                    if (glass != null) {
+                    if (aimiBrImmersive || (isAimiBrasil && !topBarShown)) {
+                    } else if (glass != null) {
                         GlassAmbientStatusBarBand(tokens = glass)
                     } else {
                         Box(
@@ -544,11 +483,7 @@ fun MainScreen(
                                 .background(MaterialTheme.colorScheme.surface)
                         )
                     }
-
-                    // Navigation bar protection scrim. Not under a floating bar (the Glass home, or any home
-                    // in the Glass style): there the content runs to the screen edge behind the bar, as on
-                    // iOS, and a solid strip would show.
-                    if (!useGlassChrome && glass == null) {
+                    if (!useGlassChrome && glass == null && !aimiBrImmersive && !isAimiBrasil) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
@@ -557,8 +492,6 @@ fun MainScreen(
                                 .background(MaterialTheme.colorScheme.surface)
                         )
                     }
-
-                    // Top bar overlay
                     AnimatedVisibility(
                         visible = topBarShown,
                         enter = slideInVertically { -it },
@@ -566,7 +499,6 @@ fun MainScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = scaffoldPadding.calculateTopPadding())
-                            // Clipped under the status bar: it slid over the clock while it went away
                             .clipToBounds()
                     ) {
                         MainTopBar(
@@ -583,18 +515,13 @@ fun MainScreen(
                             onSearchClear = onSearchClear,
                             onSearchActiveChange = onSearchActiveChange,
                             isSimpleMode = uiState.isSimpleMode,
-                            // Guard against transient 0 heights during AnimatedVisibility exit:
-                            // the resulting contentPadding invalidation can schedule a remeasure
-                            // on a node that's losing its owner — crashes in dispatchDraw.
                             modifier = Modifier.onSizeChanged {
                                 if (it.height > 0 && it.height != topBarHeightPx) topBarHeightPx = it.height
                             }
                         )
                     }
-
-                    // Bottom bar overlay
                     AnimatedVisibility(
-                        visible = showChrome,
+                        visible = showChrome && !isAimiBrasil,
                         enter = slideInVertically { it },
                         exit = slideOutVertically { it },
                         modifier = Modifier
@@ -632,8 +559,6 @@ fun MainScreen(
                                 scenesViewModel.refreshState()
                                 showAutomationSheet = true
                             },
-                            // Total drives nav-button visibility (button stays visible whenever
-                            // scenes/automation exist, even if currently un-activatable).
                             automationTotal = automationState.items.size + automationState.sceneItems.size,
                             pumpSetupPlugin = pumpSetupPlugin,
                             bgSetupPlugin = bgSetupPlugin,
@@ -653,17 +578,15 @@ fun MainScreen(
                             }
                         )
                     }
-
-                    // Quick launch toolbar overlay
                     AnimatedVisibility(
-                        visible = hasToolbar && showChrome,
+                        visible = hasToolbar && showChrome && (isAimiBrasil || !aimiBrImmersive),
                         enter = slideInVertically { it },
                         exit = slideOutVertically { it },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(
-                                bottom = scaffoldPadding.calculateBottomPadding() +
-                                    with(density) { bottomBarHeightPx.toDp() } + 8.dp
+                                bottom = if (isAimiBrasil) scaffoldPadding.calculateBottomPadding() + 2.dp
+                                else scaffoldPadding.calculateBottomPadding() + with(density) { bottomBarHeightPx.toDp() } + 8.dp
                             )
                     ) {
                         QuickLaunchToolbar(
@@ -671,9 +594,46 @@ fun MainScreen(
                             onActionClick = onQuickLaunchActionClick,
                         )
                     }
-
-                    // A dashboard home (Glass, AIMI, Dashboard V2) has no pump button of its own, so the SMB
-                    // and the pump link are shown here, as on dev_OAPSAIMI. The Overview draws its own.
+                    if (isAimiBrasil && !topBarShown && !searchUiState.isSearchActive) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(
+                                    top = scaffoldPadding.calculateTopPadding() + 10.dp,
+                                    start = 12.dp,
+                                    end = 12.dp
+                                ),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    scope.launch {
+                                        drawerState.open()
+                                        onMenuClick()
+                                    }
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Menu,
+                                    contentDescription = "Menu",
+                                    tint = Color.White.copy(alpha = 0.88f)
+                                )
+                            }
+                            IconButton(
+                                onClick = { onNavigate(NavigationRequest.Element(ElementType.SETTINGS)) },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Settings",
+                                    tint = Color.White.copy(alpha = 0.88f)
+                                )
+                            }
+                        }
+                    }
                     if (dashboardV2Content != null) {
                         val showDashboardPumpFab = isPumpCommunicating || (bolusState != null && bolusState.isSMB)
                         var dashboardPumpDialog by remember { mutableStateOf(false) }
@@ -687,7 +647,7 @@ fun MainScreen(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(contentPadding)
-                                .padding(end = 16.dp, bottom = 16.dp)
+                                .padding(end = 16.dp, bottom = if (isAimiBrasil) 64.dp else 16.dp)
                         )
                         if (dashboardPumpDialog) {
                             PumpActivityDialog(
@@ -704,8 +664,6 @@ fun MainScreen(
             }
         }
     }
-
-    // Treatment bottom sheet
     if (showTreatmentSheet) {
         val treatmentState by treatmentViewModel.uiState.collectAsStateWithLifecycle()
         TreatmentBottomSheet(
@@ -723,8 +681,6 @@ fun MainScreen(
             treatmentButtonsDef = treatmentButtonsDef,
         )
     }
-
-    // Automation bottom sheet
     if (showAutomationSheet) {
         ScenesBottomSheet(
             onDismiss = { showAutomationSheet = false },
@@ -735,8 +691,6 @@ fun MainScreen(
             onEditScenesClick = { onNavigate(NavigationRequest.Element(ElementType.SCENE_MANAGEMENT)) }
         )
     }
-
-    // Loop accept action bottom sheet
     if (showLoopActionSheet) {
         val loopState by loopActionViewModel.uiState.collectAsStateWithLifecycle()
         app.aaps.ui.compose.loopSheet.LoopActionBottomSheet(
@@ -745,10 +699,6 @@ fun MainScreen(
             onDismiss = { showLoopActionSheet = false }
         )
     }
-
-    // Shared confirmation dialog (automation actions, TT presets, scene end — from toolbar or
-    // bottom sheets). When the confirmation carries a secondary action (e.g., scene chain skip),
-    // render a 3-button dialog; otherwise the standard 2-button OK/Cancel.
     val actionConfirmation by mainViewModel.actionConfirmation.collectAsStateWithLifecycle()
     actionConfirmation?.let { confirmation ->
         val secondaryAction = confirmation.secondaryAction
@@ -774,8 +724,6 @@ fun MainScreen(
             )
         }
     }
-
-    // Maintenance dialogs (sheets, confirmations, export chain)
     MaintenanceDialogs(
         maintenanceViewModel = maintenanceViewModel,
         showMaintenanceSheet = uiState.showMaintenanceSheet,
@@ -787,8 +735,6 @@ fun MainScreen(
         onBringToForeground = onBringToForeground,
         onSnackbar = { snackbarHostState.showSnackbar(it) }
     )
-
-    // About dialog
     if (uiState.showAboutDialog && aboutDialogData != null) {
         AboutAlertDialog(
             data = aboutDialogData,
@@ -797,19 +743,8 @@ fun MainScreen(
         )
     }
 }
-
 private val PREVIEW_MODE_MIN_HEIGHT: Dp = 500.dp
 private const val AUTO_HIDE_DELAY_MS = 3000L
-
-/** How long the top bar shows at the start of the app before it hides, see topBarHidden. */
 private const val TOP_BAR_PEEK_MS = 1500L
-
-/** A scroll step smaller than this does not switch the top bar, so a jitter does not flicker it. */
 private const val TOP_BAR_SCROLL_THRESHOLD_PX = 4f
-
-/**
- * How far the version label is lifted above the content's top edge while the top bar is shown. The
- * bar has 8 dp of nothing under its search bar and the first chip starts a few dp into the content;
- * this centers the 12 dp label between the two.
- */
 private val VERSION_LABEL_LIFT: Dp = 6.dp

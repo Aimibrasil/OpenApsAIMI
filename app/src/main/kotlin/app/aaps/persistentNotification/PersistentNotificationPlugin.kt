@@ -227,7 +227,7 @@ class PersistentNotificationPlugin(
             .collectResilient(scope, aapsLogger, LTag.CORE, start = CoroutineStart.UNDISPATCHED) { requests.trySend(Unit) }
         rxBus.toFlow(EventAutosensCalculationFinished::class)
             .collectResilient(scope, aapsLogger, LTag.CORE, start = CoroutineStart.UNDISPATCHED) { requests.trySend(Unit) }
-        return requests.receiveAsFlow().debounce(UPDATE_DEBOUNCE)
+        return requests.receiveAsFlow().debounce(150L)
     }
 
     // Called from the collectors, which already run in a coroutine: no runBlocking, which held an IO

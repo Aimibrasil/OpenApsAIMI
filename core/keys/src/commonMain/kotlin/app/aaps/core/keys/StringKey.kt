@@ -136,6 +136,7 @@ enum class StringKey(
             "dashboard_v2" to KeysStrings.pref_dashboard_home_v2,
             "glass" to KeysStrings.pref_dashboard_home_glass,
             "essential" to KeysStrings.pref_dashboard_home_essential,
+            "aimi_brasil" to KeysStrings.pref_dashboard_home_aimi_brasil,
         ),
     ),
 

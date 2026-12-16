@@ -13,7 +13,8 @@ enum class DashboardHomeSelection(val preferenceValue: String) {
     GLASS("glass"),
 
     /** One living glucose shape, details on touch, gestures for the manual Boost (`dashboard/essential`). */
-    ESSENTIAL("essential");
+    ESSENTIAL("essential"),
+    AIMI_BRASIL("aimi_brasil");
 
     /** True for the homes drawn in the Glass style: their bottom bar and their sheets are Glass too. */
     val usesGlassChrome: Boolean

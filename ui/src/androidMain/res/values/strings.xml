@@ -1088,4 +1088,106 @@ If glucose behaves in a way you do not understand, open the loop and talk to you
     <string name="essential_maintenance_label" comment="Shown when the user taps the small maintenance dot by the glucose shape. %1$s=what is due (Sensor, Patch or cannula, Insulin, Reservoir, Battery), %2$s=its age, or what is left (insulin in the reservoir, battery charge), as the status lights show it. Examples: Sensor: 9d 18h, Reservoir: 12 U">%1$s: %2$s</string>
     <string name="configuration_more_plugins" comment="Small button in Configuration, after the names of the first three enabled plugins of a category. It says how many more plugins are enabled and opens the list of all of them. %1$d = how many more. Example: +2">+%1$d</string>
 
+    <!-- AimiBrasil Dashboard Skin (English - Default) -->
+    <string name="aimibr_device_pump">Pump</string>
+    <string name="aimibr_device_insulin">Insulin</string>
+    <string name="aimibr_device_sensor">Sensor</string>
+
+    <string name="aimibr_loop_super_bolus">Super Bolus</string>
+    <string name="aimibr_loop_disconnected">Disconnected</string>
+    <string name="aimibr_loop_pump_suspended">Pump Suspended</string>
+    <string name="aimibr_loop_suspended">Loop Suspended</string>
+    <string name="aimibr_loop_lgs">Closed Loop (LGS)</string>
+    <string name="aimibr_loop_open">Open Loop</string>
+    <string name="aimibr_loop_disabled">Disabled Loop</string>
+    <string name="aimibr_loop_closed">Closed Loop</string>
+
+    <string name="aimibr_metric_steps_hr">Steps / HR</string>
+    <string name="aimibr_metric_iob">IOB</string>
+    <string name="aimibr_metric_basal">Basal</string>
+    <string name="aimibr_metric_carbs">Carbs</string>
+    <string name="aimibr_metric_sens">Sensitivity (ISF)</string>
+    <string name="aimibr_metric_target">Target</string>
+    <string name="aimibr_metric_last_bolus">Last Bolus</string>
+
+    <string name="aimibr_action_meal_advisor">Meal</string>
+    <string name="aimibr_action_context">Context</string>
+    <string name="aimibr_action_aimi_tools">AIMI</string>
+    <string name="aimibr_action_bolus">Bolus</string>
+    <string name="aimibr_action_bolus_full">Bolus Calculator</string>
+    <string name="aimibr_action_insulin">Insulin</string>
+
+    <string name="aimibr_customize">Customize</string>
+    <string name="aimibr_menu_title">Customize Home Screen</string>
+    <string name="aimibr_menu_visual_style">Visual Style</string>
+    <string name="aimibr_style_neutral_title">Neutral</string>
+    <string name="aimibr_style_neutral_sub">Standard dark or light background</string>
+    <string name="aimibr_style_dynamic_title">Dynamic Background</string>
+    <string name="aimibr_style_dynamic_sub">Color follows glucose range</string>
+    <string name="aimibr_style_glass_title">Liquid Glass</string>
+    <string name="aimibr_style_glass_sub">Translucent effect with glow</string>
+
+    <string name="aimibr_menu_arrow_style">Trend Arrow Style</string>
+    <string name="aimibr_arrow_arc_title">Arc &amp; Contour</string>
+    <string name="aimibr_arrow_arc_sub">Single arrow with intensity lines</string>
+    <string name="aimibr_arrow_tips_title">Multiple Tips</string>
+    <string name="aimibr_arrow_tips_sub">Shows 1, 2 or 3 tips on the arc</string>
+
+    <string name="aimibr_menu_immersive_title">Immersive Mode</string>
+    <string name="aimibr_menu_immersive_sub">Fits the graph on screen without scrolling</string>
+    <string name="aimibr_menu_side_buttons">Side Buttons (max. 4)</string>
+    <string name="aimibr_menu_bottom_cards">Bottom Cards</string>
+    <string name="aimibr_done">Done</string>
+
+    <string name="aimibr_dialog_iob_title">IOB Details</string>
+    <string name="aimibr_dialog_sens_title">Sensitivity (ISF)</string>
+    <string name="aimibr_profile_isf">Profile ISF</string>
+    <string name="aimibr_variable_isf">Variable ISF</string>
+    <string name="aimibr_algo_autosens">Algorithm Autosens</string>
+    <string name="aimibr_average_isf">Average ISF</string>
+    <string name="aimibr_cancel">Cancel</string>
+
+    <string name="aimibr_graph_predictions">Predictions</string>
+    <!-- AimiBrasil Missing Strings (English) -->
+    <string name="aimibr_loop_dst_suspended">DST Suspended</string>
+    <string name="aimibr_loop_resume">Resume Loop</string>
+    <string name="aimibr_top_summary">Pump: %1$s • Insulin: %2$s • Sensor: %3$s</string>
+
+    <string name="aimibr_action_meal_suggest">AIMI\nAdvisor</string>
+    <string name="aimibr_action_calc_short">Calc.</string>
+
+    <string name="aimibr_appearance_title">Card Appearance</string>
+    <string name="aimibr_borderless_title">Borderless (Flat)</string>
+    <string name="aimibr_bg_softness">Background Softness: %1$d%%</string>
+    <string name="aimibr_close">Close</string>
+    <string name="aimibr_ok">OK</string>
+
+    <string name="aimibr_edit_buttons">Edit buttons</string>
+    <string name="aimibr_add_buttons">+ Add buttons</string>
+    <string name="aimibr_customize_buttons_title">Customize Buttons</string>
+    <string name="aimibr_customize_buttons_hint">Select which items to show and use the arrows to reorder (up to 3 per row):</string>
+    <string name="aimibr_move_up">Move up</string>
+    <string name="aimibr_move_down">Move down</string>
+
+    <string name="aimibr_iob_bolus">Bolus IOB: %1$s</string>
+    <string name="aimibr_iob_basal">Basal IOB: %1$s</string>
+    <string name="aimibr_iob_total">Total IOB: %1$s</string>
+
+    <string name="aimibr_autosens_value">Autosens value: %1$s</string>
+    <string name="aimibr_profile_isf_fmt">Profile ISF: %1$s</string>
+    <string name="aimibr_variable_isf_fmt">Variable ISF: %1$s</string>
+    <string name="aimibr_algo_autosens_fmt">Autosens in algorithm: %1$s</string>
+    <string name="aimibr_average_isf_desc">Average ISF for bolus wizard and carb absorption: %1$s</string>
+
+    <string name="aimibr_card_iob_label">IOB:</string>
+    <string name="aimibr_card_basal_label">Basal:</string>
+    <string name="aimibr_card_carbs_prefix">Carbs: %1$s</string>
+    <string name="aimibr_card_sens_label">Sens.:</string>
+    <string name="aimibr_card_target_label">Target:</string>
+    <string name="aimibr_card_bolus_label">Bolus:</string>
+
+    <string name="aimibr_graph_now">Now ➔</string>
+    <string name="aimibr_graph_pred_short">Pred</string>
+    <string name="aimibr_graph_iob_cob">IOB / COB</string>
+
 </resources>
