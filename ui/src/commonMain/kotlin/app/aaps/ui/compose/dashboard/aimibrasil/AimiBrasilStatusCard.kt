@@ -1319,23 +1319,68 @@ private fun AimiBrMetricCardItem(
             )
         }
         AimiBrMetricItem.IOB -> {
-            GlassGridMetricCard(
-                modifier = modifier,
-                isDark = isDark,
-                visualStyle = visualStyle,
-                zoneAccent = zoneAccent,
-                headerLabel = "IOB",
-                txtMuted = txtMuted,
-                icon = Icons.Default.WaterDrop,
-                iconTint = Color(0xFF38BDF8),
-                value = state.iobText,
-                txtColor = txtPrimary,
-                compact = compact,
-                isFourColumn = isFourColumn,
-                flatBorderless = flatBorderless,
-                onClick = onOpenIob,
-                onLongClick = onLongEdit
-            )
+            val iobAccent = Color(0xFF38BDF8)
+            val iobBorderColor = Color(0xFF7DD3FC).copy(alpha = 0.55f)
+            val iobBgAlpha = if (flatBorderless) 0.08f else 0.14f
+            val iobMod = modifier
+                .height(cardHeight)
+                .aimiBrSurface(
+                    isDark = isDark,
+                    style = visualStyle,
+                    zoneAccent = iobAccent,
+                    radius = 12.dp,
+                    flatBorderless = flatBorderless
+                )
+                .background(iobAccent.copy(alpha = iobBgAlpha))
+                .border(
+                    width = 1.dp,
+                    color = iobBorderColor,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            Box(
+                modifier = iobMod
+                    .combinedClickable(onClick = onOpenIob, onLongClick = onLongEdit)
+                    .padding(horizontal = hPad, vertical = 3.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "IOB",
+                        fontSize = if (isFourColumn) 8.sp else 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = txtMuted,
+                        letterSpacing = 0.4.sp,
+                        maxLines = 1,
+                        lineHeight = 9.5.sp
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WaterDrop,
+                            contentDescription = null,
+                            tint = Color(0xFF7DD3FC),
+                            modifier = Modifier.size(iconSize)
+                        )
+                        BasicText(
+                            text = state.iobText,
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = minMainFont,
+                                maxFontSize = maxMainFont,
+                                stepSize = 0.5.sp
+                            ),
+                            style = TextStyle(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = txtPrimary
+                            ),
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                }
+            }
         }
         AimiBrMetricItem.BASAL -> {
             Box(
@@ -1510,7 +1555,7 @@ private fun AimiBrMetricCardItem(
         }
         AimiBrMetricItem.TARGET -> {
             val targetDisplay: String = if (state.isTempTargetActive && state.tempTargetRemainingText.isNotBlank()) {
-                "${state.tempTargetText} (${state.tempTargetRemainingText})"
+                "state.tempTargetText ({state.tempTargetRemainingText})"
             } else {
                 state.tempTargetText
             }

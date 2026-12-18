@@ -465,7 +465,7 @@ internal fun DashboardGraphComposeRenderer(
             val t = m.timestampEpochMs
             val x = toCanvasX(t)
             if (x < plotLeft - smbRadiusPx || x > plotRight + smbRadiusPx) continue
-            val cy = interpolateBgY(t).coerceIn(plotTop + smbRadiusPx, smbMaxY - smbRadiusPx)
+            val cy = interpolateBgY(t).coerceIn(plotTop + smbRadiusPx, (smbMaxY - smbRadiusPx).coerceAtLeast(plotTop + smbRadiusPx))
             drawCircle(
                 color = smbMarkerColor.copy(alpha = 0.35f),
                 radius = smbRadiusPx + 2f,
