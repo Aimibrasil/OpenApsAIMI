@@ -45,7 +45,6 @@ import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.StarOutline
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.Vaccines
 import androidx.compose.material.icons.filled.WaterDrop
@@ -90,6 +89,8 @@ import app.aaps.core.data.model.TrendArrow
 import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.ui.UiStrings
+import app.aaps.ui.compose.overview.chips.toColor
+import app.aaps.ui.compose.overview.chips.toIcon
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -361,7 +362,7 @@ internal fun AimiBrasilStatusCard(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -371,7 +372,7 @@ internal fun AimiBrasilStatusCard(
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
                         .clickable { commands.openProfile() }
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .padding(start = 2.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.StarOutline,
@@ -395,38 +396,53 @@ internal fun AimiBrasilStatusCard(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                 }
+                val currentLoopMode = state.loopMode ?: RM.Mode.CLOSED_LOOP
+                val loopIcon = currentLoopMode.toIcon()
+                val loopColor = if (currentLoopMode == RM.Mode.CLOSED_LOOP && !state.loopIsRunning) {
+                    Color(0xFFEF4444)
+                } else {
+                    currentLoopMode.toColor()
+                }
+                val loopLabel = when (state.loopMode) {
+                    RM.Mode.SUPER_BOLUS -> stringResource(UiStrings.aimibr_loop_super_bolus)
+                    RM.Mode.DISCONNECTED_PUMP -> stringResource(UiStrings.aimibr_loop_disconnected)
+                    RM.Mode.SUSPENDED_BY_PUMP -> stringResource(UiStrings.aimibr_loop_pump_suspended)
+                    RM.Mode.SUSPENDED_BY_USER,
+                    RM.Mode.SUSPENDED_BY_DST -> stringResource(UiStrings.aimibr_loop_suspended)
+                    RM.Mode.CLOSED_LOOP_LGS -> "Suspensão por Baixa"
+                    RM.Mode.OPEN_LOOP -> stringResource(UiStrings.aimibr_loop_open)
+                    RM.Mode.DISABLED_LOOP -> stringResource(UiStrings.aimibr_loop_disabled)
+                    else -> stringResource(UiStrings.aimibr_loop_closed)
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .clickable { commands.openLoop() }
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .padding(start = 4.dp, end = 2.dp, top = 2.dp, bottom = 2.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Sync,
+                        imageVector = loopIcon,
                         contentDescription = null,
-                        tint = if (state.loopIsRunning) Color(0xFF10B981) else Color(0xFFEF4444),
-                        modifier = Modifier.size(18.dp)
+                        tint = loopColor,
+                        modifier = Modifier.size(20.dp)
                     )
-                    val loopLabel: String = when (state.loopMode) {
-                        RM.Mode.SUPER_BOLUS -> stringResource(UiStrings.aimibr_loop_super_bolus)
-                        RM.Mode.DISCONNECTED_PUMP -> stringResource(UiStrings.aimibr_loop_disconnected)
-                        RM.Mode.SUSPENDED_BY_PUMP -> stringResource(UiStrings.aimibr_loop_pump_suspended)
-                        RM.Mode.SUSPENDED_BY_USER,
-                        RM.Mode.SUSPENDED_BY_DST -> stringResource(UiStrings.aimibr_loop_suspended)
-                        RM.Mode.CLOSED_LOOP_LGS -> stringResource(UiStrings.aimibr_loop_lgs)
-                        RM.Mode.OPEN_LOOP -> stringResource(UiStrings.aimibr_loop_open)
-                        RM.Mode.DISABLED_LOOP -> stringResource(UiStrings.aimibr_loop_disabled)
-                        else -> stringResource(UiStrings.aimibr_loop_closed)
-                    }
-                    Text(
+                    BasicText(
                         text = loopLabel,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = txtPrimary,
-                        maxLines = 1,
-                        softWrap = false
+                        maxLines = 2,
+                        softWrap = true,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 8.5.sp,
+                            maxFontSize = 13.5.sp,
+                            stepSize = 0.5.sp
+                        ),
+                        style = TextStyle(
+                            fontWeight = FontWeight.ExtraBold,
+                            color = txtPrimary,
+                            lineHeight = 13.sp,
+                            textAlign = TextAlign.End
+                        )
                     )
                 }
             }

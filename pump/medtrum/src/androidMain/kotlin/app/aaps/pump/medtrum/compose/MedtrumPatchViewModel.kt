@@ -442,6 +442,13 @@ class MedtrumPatchViewModel(
         }
     }
 
+    fun skipPrime() {
+        aapsLogger.info(LTag.PUMP, "skipPrime: bypassing prime command by user confirmation")
+        medtrumPump.patchPrimed = true
+        updateSetupStep(SetupStep.PRIMED)
+        moveAfterPriming()
+    }
+
     fun startActivate() {
         scope.launch {
             if (medtrumService?.startActivate() == true) {

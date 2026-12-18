@@ -137,5 +137,6 @@
     <string name="bolus_error_reason_already_in_progress">Bólus já em andamento</string>
     <string name="bolus_error_reason_unable_to_send_command">Não foi possível enviar o comando de bólus</string>
     <string name="bolus_error_reason_communication_lost">Tempo limite excedido ao obter o status do bólus</string>
-    <string name="bolus_error_reason_pump_error">Erro da bomba</string>
+
+
 </resources>

@@ -154,4 +154,5 @@
     <string name="medtrum_no_pump_chosen">No pump chosen yet.</string>
     <string name="medtrum_bluetooth_off">Bluetooth is off, so no pump can be found. Turn it on and open this screen again.</string>
     <string name="medtrum_ios_caution">Medtrum patch pump on iPhone. It is new: test it with water before you trust it with insulin. Choose your pump first, then use Change Patch to fill, prime and activate a patch. This is software behaviour, not medical advice \u2014 talk to your care team before you change how your pump is driven.</string>
+
 </resources>
